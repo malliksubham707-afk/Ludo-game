@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>2 Player Ludo Race</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            background-color: #1a1a2e;
+            color: #ffffff;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .game-container {
+            background-color: #16213e;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+            text-align: center;
+            width: 100%;
+            max-width: 650px;
+        }
+
+        .turn-box {
+            font-size: 1.4rem;
+            color: #f48fb1;
+            margin-bottom: 20px;
+            font-weight: bold;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 10px;
+        }
+
+        .track {
+            display: flex;
+            justify-content: space-between;
+            background-color: #0f3460;
+            padding: 25px 20px;
+            border-radius: 15px;
+            margin: 30px 0;
+            overflow-x: auto;
+            position: relative;
+            min-height: 90px;
+        }
+
+        .tile {
+            width: 45px;
+            height: 45px;
+            background-color: #1f4068;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.95rem;
+            position: relative;
+            flex-shrink: 0;
+            border: 1px solid #16213e;
+            color: #bdc3c7;
+        }
+
+        .tile:not(:last-child) {
+            margin-right: 12px;
+        }
+
+        .token {
+            width: 22px;
+            height: 22px;
+            border-radius: 50%;
+            position: absolute;
+            transition: all 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 0 10px rgba(0,0,0,0.5);
+            border: 2px solid #ffffff;
+            z-index: 10;
+        }
+
+        #token1 {
+            background-color: #ff4757;
+            top: 5px;
+        }
+
+        #token2 {
+            background-color: #2ed573;
+            bottom: 5px;
+        }
+
+        button.roll-btn {
+            background-color: #e94560;
+            color: #ffffff;
+            border: none;
+            padding: 15px 35px;
+            font-size: 1.2rem;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-weight: bold;
+            box-shadow: 0 5px 15px rgba(233, 69, 96, 0.3);
+        }
+
+        button.roll-btn:hover {
+            background-color: #d12d4a;
+            transform: translateY(-2px);
+        }
+
+        button.roll-btn:active {
+            transform: scale(0.98);
+        }
+
+        .stats {
+            margin-top: 25px;
+            display: flex;
+            justify-content: space-around;
+            background: rgba(0,0,0,0.3);
+            padding: 20px;
+            border-radius: 12px;
+            font-size: 1.15rem;
+        }
+
+        .player-score {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .player-score span {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #4ecca3;
+        }
+
+        .status-text {
+            color: #bdc3c7;
+            margin-top: 20px;
+            font-size: 1.1rem;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="game-container">
+        <h1>2 Players Ludo Race</h1>
+        
+        <div class="turn-box" id="turn-indicator">Player 1 Turn</div>
+
+        <div class="track" id="track">
+            <!-- Tiles -->
+        </div>
+
+        <button class="roll-btn" onclick="rollDice()">Roll Dice</button>
+
+        <div class="status-text" id="status-text">Click Roll Dice to begin!</div>
+
+        <div class="stats">
+            <div class="player-score" style="color: #ff4757;">
+                Player 1
+                <span id="score1">0</span>
+            </div>
+            <div class="player-score" style="color: #2ed573;">
+                Player 2
+                <span id="score2">0</span>
+            </div>
+            <div class="player-score" style="color: #f1c40f;">
+                Dice
+                <span id="dice-value">0</span>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const totalTiles = 10;
+        const trackElement = document.getElementById('track');
+        let positions = [0, 0]; // Index 0: P1, Index 1: P2
+        let currentPlayer = 0; // 0 for P1, 1 for P2
+        let gameActive = true;
+
+        // Create tiles
+        for (let i = 1; i <= totalTiles; i++) {
+            const tile = document.createElement('div');
+            tile.className = 'tile';
+            tile.id = 'tile-' + i;
+            tile.innerText = i;
+            trackElement.appendChild(tile);
+        }
+
+        // Create Player 1 token
+        const token1 = document.createElement('div');
+        token1.id = 'token1';
+        token1.className = 'token';
+        document.body.appendChild(token1);
+
+        // Create Player 2 token
+        const token2 = document.createElement('div');
+        token2.id = 'token2';
+        token2.className = 'token';
+        document.body.appendChild(token2);
+
+        function rollDice() {
+            if (!gameActive) return;
+
+            const diceValue = Math.floor(Math.random() * 6) + 1;
+            document.getElementById('dice-value').innerText = diceValue;
+
+            positions[currentPlayer] += diceValue;
+
+            if (positions[currentPlayer] > totalTiles) {
+                // If it goes over 10, keep it capped at 10 for simplicity
+                positions[currentPlayer] = totalTiles;
+            }
+
+            updateBoard();
+            updateScore();
+
+            if (positions[currentPlayer] === totalTiles) {
+                gameActive = false;
+                document.getElementById('status-text').innerText = `🎉 Player ${currentPlayer + 1} Wins the Game!`;
+                setTimeout(() => {
+                    alert(`Player ${currentPlayer + 1} Wins!`);
+                    resetGame();
+                }, 500);
+                return;
+            }
+
+            // Switch turn
+            currentPlayer = currentPlayer === 0 ? 1 : 0;
+            document.getElementById('turn-indicator').innerText = `Player ${currentPlayer + 1} Turn`;
+            document.getElementById('status-text').innerText = `Player ${currentPlayer === 0 ? 1 : 2} rolled a ${diceValue}.`;
+        }
+
+        function updateBoard() {
+            positions.forEach((pos, index) => {
+                const token = document.getElementById(`token${index + 1}`);
+                if (pos > 0) {
+                    const activeTile = document.getElementById('tile-' + pos);
+                    const rect = activeTile.getBoundingClientRect();
+                    
+                    token.style.left = (rect.left + rect.width / 2 - 11) + 'px';
+                    if (index === 0) {
+                        token.style.top = (rect.top + 6) + 'px';
+                    } else {
+                        token.style.top = (rect.top + rect.height - 28) + 'px';
+                    }
+                } else {
+                    token.style.left = '-100px';
+                    token.style.top = '-100px';
+                }
+            });
+        }
+
+        function updateScore() {
+            document.getElementById('score1').innerText = positions[0];
+            document.getElementById('score2').innerText = positions[1];
+        }
+
+        function resetGame() {
+            positions = [0, 0];
+            currentPlayer = 0;
+            gameActive = true;
+            updateBoard();
+            updateScore();
+            document.getElementById('turn-indicator').innerText = "Player 1 Turn";
+            document.getElementById('dice-value').innerText = 0;
+            document.getElementById('status-text').innerText = "Game Reset. Player 1 Turn";
+        }
+
+        // Initialize positions
+        updateBoard();
+        window.addEventListener('resize', updateBoard);
+    </script>
+
+</body>
+</html>
